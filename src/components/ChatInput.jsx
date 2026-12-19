@@ -1,66 +1,63 @@
 import { useState } from "react";
-import axios from "axios";
 
 function ChatInput({ setMessages, messages, setLoading, loading }) {
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [passcode, setPasscode] = useState("");
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    const content = input.trim();
+    if (!content || loading) return;
+    if (!passcode.trim()) {
+      setError("Enter your app passcode first.");
+      return;
+    }
 
-    const newMessage = {
-      role: "user",
-      content: input,
-    };
-
-    const updatedMessages = [...messages, newMessage];
-
-    setMessages(updatedMessages); // update state
-
+    const next = [...messages, { role: "user", content }];
+    setError("");
+    setMessages(next);
     setInput("");
-
-    sendToAI(updatedMessages); //  call API separately
-  };
-
-  const sendToAI = async (updatedMessages) => {
     setLoading(true);
 
     try {
-      const response = await axios.post(
-        "https://openrouter.ai/api/v1/chat/completions",
-        {
-          model: "openai/gpt-3.5-turbo",
-          messages: [
-            {
-              role: "system",
-              content: "You are a helpful React expert.",
-            },
-            ...updatedMessages,
-          ],
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Chat-Passcode": passcode.trim(),
         },
-        {
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_APP_KEY}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "http://localhost:5173",
-            "X-Title": "AI Chat App",
-          },
-        },
-      );
-
-      const aiMessage = response.data.choices[0].message;
-
-      setMessages((prev) => [...prev, aiMessage]);
-    } catch (error) {
-      console.error(error);
-      setError("Something went wrong. Please try again.");
+        body: JSON.stringify({ messages: next.slice(-20) }),
+        signal: AbortSignal.timeout(25_000),
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result?.message?.content !== "string") {
+        setError(result?.error || "Chat is temporarily unavailable. Try again.");
+        setMessages(messages);
+        setInput(content);
+        return;
+      }
+      setMessages([...next, result.message]);
+    } catch {
+      setError("Could not reach the chat service. Try again.");
+      setMessages(messages);
+      setInput(content);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
     <div style={{ marginTop: "10px" }}>
+      <label style={{ display: "block", marginBottom: 8 }}>
+        App passcode{" "}
+        <input
+          type="password"
+          autoComplete="off"
+          value={passcode}
+          disabled={loading}
+          onChange={(e) => setPasscode(e.target.value)}
+        />
+      </label>
       <div
         style={{
           display: "flex",
@@ -70,6 +67,8 @@ function ChatInput({ setMessages, messages, setLoading, loading }) {
       >
         <input
           value={input}
+          maxLength={4000}
+          disabled={loading}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSend();
@@ -101,7 +100,7 @@ function ChatInput({ setMessages, messages, setLoading, loading }) {
         </button>
       </div>
 
-      {error && <p style={{ color: "red", marginTop: "5px" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "red", marginTop: "5px" }}>{error}</p>}
     </div>
   );
 }

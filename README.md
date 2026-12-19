@@ -9,7 +9,7 @@ A ChatGPT-style AI chat application built with React and powered by OpenRouter A
 ## Features
 
 - Chat-based UI with user and AI message bubbles
-- Context-aware conversation (full message history sent with each request)
+- Context-aware conversation (last 20 messages sent with each request)
 - "AI is typing..." loading indicator
 - Auto-scroll to the latest message
 - Send message with Enter key or Send button
@@ -24,7 +24,7 @@ A ChatGPT-style AI chat application built with React and powered by OpenRouter A
 |---|---|
 | React 19 | UI framework |
 | Vite | Build tool and dev server |
-| Axios | HTTP requests |
+| Vercel Functions | Server-side chat endpoint |
 | OpenRouter API | AI model integration (GPT-3.5 Turbo) |
 
 ---
@@ -50,7 +50,7 @@ ai-chat-app/
 
 ### Prerequisites
 
-- Node.js v18 or higher
+- Node.js 22.12+ (or 20.19+)
 - An [OpenRouter](https://openrouter.ai) account with an API key
 
 ### 1. Clone the repository
@@ -66,73 +66,28 @@ cd ai-chat-app
 npm install
 ```
 
-### 3. Create the environment file
+## Chat API setup on Vercel
 
-Create a `.env` file in the root of the project:
+The browser calls `/api/chat`; only the Vercel server function calls OpenRouter.
+If a real key was previously bundled using `VITE_APP_KEY`, revoke it in
+[OpenRouter Keys](https://openrouter.ai/settings/keys). A redeploy alone does not
+invalidate a key that was already public.
 
-```
-VITE_APP_KEY=your_openrouter_api_key_here
-```
+Set these in the [Vercel project environment](https://vercel.com/docs/environment-variables)
+before redeploying:
 
-To get an API key:
-1. Sign up at [openrouter.ai](https://openrouter.ai)
-2. Go to **Keys** → **Create Key**
-3. Copy the key and paste it in your `.env` file
+- `OPENROUTER_API_KEY`: a fresh OpenRouter key with a low credit limit.
+- `CHAT_APP_PASSCODE`: an independent, randomly generated passcode of at
+  least 24 characters (for example generate one with `openssl rand -hex 24`).
+  Enter this passcode, not the OpenRouter key, in the app.
+- `OPENROUTER_MODEL` (optional): server-side model ID; omit to keep the
+  existing model.
 
-### 4. Start the development server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## Deploying to Vercel
-
-> The `.env` file is gitignored and never pushed to GitHub, so you must add the API key directly in Vercel.
-
-### Steps
-
-1. Push your code to GitHub
-2. Go to [vercel.com](https://vercel.com) and import your repository
-3. Before deploying, go to **Settings → Environment Variables**
-4. Add the following variable:
-
-| Name | Value |
-|---|---|
-| `VITE_APP_KEY` | your OpenRouter API key |
-
-5. Click **Deploy**
-
-### Updating the API key later
-
-If your key changes, you do not need to touch the code:
-1. Vercel Dashboard → your project → **Settings → Environment Variables**
-2. Update the value of `VITE_APP_KEY`
-3. Go to **Deployments** → click the latest → **Redeploy**
-
----
-
-## Environment Variables
-
-| Variable | Description | Required |
-|---|---|---|
-| `VITE_APP_KEY` | OpenRouter API key | Yes |
-
----
-
-## Available Scripts
-
-```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run preview  # Preview production build locally
-npm run lint     # Run ESLint
-```
-
----
+Do not prefix secrets with `VITE_`. Remove the old `VITE_APP_KEY` setting.
+Keep the passcode private; use a mock or add proper user authentication and
+rate limits before opening access to the public. Use `vercel dev` in an
+authorized Vercel workspace to run the Vite UI and its API together. Plain
+`npm run dev` serves the UI only. Run `node --test` for keyless API tests.
 
 ## Author
 
