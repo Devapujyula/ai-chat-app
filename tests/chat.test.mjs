@@ -26,6 +26,8 @@ test("chat API: configuration, access, validation, successful reply, upstream er
 
     process.env.OPENROUTER_API_KEY = "mock-server-key";
     process.env.CHAT_APP_PASSCODE = passcode;
+    assert.equal((await chat.fetch(post())).status, 503);
+    process.env.OPENROUTER_MODEL = "mock/unit-test-model";
     assert.equal((await chat.fetch(post({ messages }, ""))).status, 401);
     assert.equal((await chat.fetch(post({ messages: [] }))).status, 400);
     assert.equal((await chat.fetch(post({ messages: [{ role: "user", content: "a".repeat(135000) }] }))).status, 413);
@@ -36,7 +38,7 @@ test("chat API: configuration, access, validation, successful reply, upstream er
       assert.equal(options.headers.Authorization, "Bearer mock-server-key");
       assert.equal(options.headers["X-Chat-Passcode"], undefined);
       const input = JSON.parse(options.body);
-      assert.equal(input.model, "openai/gpt-3.5-turbo");
+      assert.equal(input.model, "mock/unit-test-model");
       assert.equal(input.max_tokens, 700);
       assert.deepEqual(input.messages.slice(1), messages);
       return Response.json({ choices: [{ message: { content: "It tracks component state." } }] });

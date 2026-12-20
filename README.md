@@ -80,8 +80,8 @@ before redeploying:
 - `CHAT_APP_PASSCODE`: an independent, randomly generated passcode of at
   least 24 characters (for example generate one with `openssl rand -hex 24`).
   Enter this passcode, not the OpenRouter key, in the app.
-- `OPENROUTER_MODEL` (optional): server-side model ID; omit to keep the
-  existing model.
+- `OPENROUTER_MODEL`: required server-side model ID enabled for your OpenRouter
+  account (for example, `google/gemini-2.5-flash-lite` if available).
 
 Do not prefix secrets with `VITE_`. Remove the old `VITE_APP_KEY` setting.
 Keep the passcode private; use a mock or add proper user authentication and

@@ -15,7 +15,8 @@ export default {
     }
     const key = env.OPENROUTER_API_KEY?.trim();
     const passcode = env.CHAT_APP_PASSCODE?.trim();
-    if (!key || !passcode || passcode.length < 24) {
+    const model = env.OPENROUTER_MODEL?.trim();
+    if (!key || !passcode || passcode.length < 24 || !model) {
       return error("Chat is not configured.", 503);
     }
     const supplied = request.headers.get("X-Chat-Passcode") ?? "";
@@ -63,7 +64,7 @@ export default {
           "X-Title": "AI Chat App",
         },
         body: JSON.stringify({
-          model: env.OPENROUTER_MODEL?.trim() || "openai/gpt-3.5-turbo",
+          model,
           messages: [
             { role: "system", content: "You are a helpful React expert." },
             ...messages.map(({ role, content }) => ({ role, content })),
